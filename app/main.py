@@ -59,20 +59,6 @@ def shorten_url(
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
 
-@app.get("/{short_code}", tags=["URL Redirection"])
-def redirect_to_url(short_code: str, db: Session = Depends(get_db)):
-    url = get_url_by_short_code(db, short_code)
-    
-    if not url:
-        raise HTTPException(
-            status_code=404, 
-            detail="URL not found or has expired"
-        )
-    
-    increment_access_count(db, url)
-    
-    return RedirectResponse(url=url.original_url, status_code=307)
-
 @app.get("/stats/{short_code}", response_model=URLStats, tags=["Statistics"])
 def get_url_stats(short_code: str, db: Session = Depends(get_db)):
     url = get_url_by_short_code(db, short_code)
@@ -92,3 +78,17 @@ def get_url_stats(short_code: str, db: Session = Depends(get_db)):
         expires_at=url.expires_at,
         is_active=url.is_active
     )
+
+@app.get("/{short_code}", tags=["URL Redirection"])
+def redirect_to_url(short_code: str, db: Session = Depends(get_db)):
+    url = get_url_by_short_code(db, short_code)
+    
+    if not url:
+        raise HTTPException(
+            status_code=404, 
+            detail="URL not found or has expired"
+        )
+    
+    increment_access_count(db, url)
+    
+    return RedirectResponse(url=url.original_url, status_code=307)
